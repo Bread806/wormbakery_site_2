@@ -1,0 +1,46 @@
+<div class="night-sky" aria-hidden="true">
+  <canvas data-nengan-sky></canvas>
+</div>
+
+<script>
+  import { mountNenganSky } from '../lib/nengan-sky';
+
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-nengan-sky]');
+  const hero = document.getElementById('home');
+  if (canvas && hero) {
+    const dispose = mountNenganSky(canvas, hero);
+    import.meta.hot?.dispose(dispose);
+  }
+</script>
+
+<style>
+  .night-sky {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 14% 21%, #737c98 0 .65px, transparent 1.2px),
+      radial-gradient(circle at 31% 35%, #4c5774 0 .65px, transparent 1.2px),
+      radial-gradient(circle at 73% 17%, #6e7997 0 .65px, transparent 1.2px),
+      radial-gradient(circle at 89% 42%, #4d597d 0 .6px, transparent 1.2px),
+      radial-gradient(ellipse 55% 18% at 77% 35%, #20273a70, transparent 85%),
+      radial-gradient(ellipse 49% 23% at 48% 57%, #17213370, transparent 90%),
+      radial-gradient(ellipse 64% 30% at 16% 82%, #171a2a, transparent 82%),
+      linear-gradient(155deg, #060810 15%, #0c101d 56%, #080911 100%);
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+
+  canvas[data-rendering] {
+    opacity: 1;
+  }
+</style>
