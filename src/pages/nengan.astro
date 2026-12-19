@@ -2,7 +2,7 @@
 import { Image } from 'astro:assets';
 import '../styles/global.css';
 import artwork from '../../ch.png';
-import NenganStars from '../components/NenganStars.astro';
+import NenganSky from '../components/NenganSky.astro';
 
 // 正式素材備妥後，在此替換文字與網址；空網址會顯示不可點擊的按鈕。
 const album = {
@@ -44,7 +44,7 @@ const navigation = ['home', 'story', 'shop', 'credit'];
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <NenganStars />
+    <NenganSky />
     <a class="skip-link" href="#home">跳至主要內容</a>
     <nav class="navigation" aria-label="專輯導覽">
       <div class="nav-inner">
@@ -169,7 +169,8 @@ const navigation = ['home', 'story', 'shop', 'credit'];
     font-family: 'Noto Serif TC', serif;
     font-weight: 400;
     letter-spacing: .06em;
-    background-color: #101016;
+    isolation: isolate;
+    background-color: #070913;
     color: #eeeef0;
   }
   main, footer { position: relative; z-index: 1; }
