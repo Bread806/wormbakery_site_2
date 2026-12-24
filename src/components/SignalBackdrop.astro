@@ -1,0 +1,82 @@
+<canvas id="signal-backdrop" width="480" height="210" aria-hidden="true"></canvas>
+
+<style>
+  canvas {
+    display: none;
+    position: absolute;
+    width: 98%;
+    height: min(44vw, 490px);
+    top: 30%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    image-rendering: pixelated;
+    mask-image: linear-gradient(90deg, black 26%, #0004 45% 55%, black 69%);
+  }
+  :global(html[data-hero-visual='crt']) canvas {
+    display: block;
+  }
+  :global(html[data-hero-visual='crt'] #hero-section::before) {
+    background: repeating-linear-gradient(transparent 0 2px, var(--fg) 2px 3px);
+    opacity: .04;
+  }
+  :global(html[data-theme='dark']) canvas {
+    filter: invert(1);
+  }
+  @media (max-width: 640px) {
+    canvas { top: 29%; height: 55vw; }
+  }
+</style>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>('#signal-backdrop');
+  const context = canvas?.getContext('2d');
+  if (canvas && context && document.documentElement.dataset.heroVisual === 'crt') {
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const noise = Array.from({ length: 10 }, () =>
+      Array.from({ length: 480 }, () => Math.random() + Math.random() - 1)
+    );
+    const bell = (distance: number) => Math.exp(-distance * distance);
+
+    function draw(ctx: CanvasRenderingContext2D, time: number) {
+      ctx.clearRect(0, 0, 480, 210);
+      ctx.fillStyle = '#000';
+      ctx.globalAlpha = .85;
+      ctx.fillRect(4, 105, 472, 1.5);
+      noise.forEach((samples, layer) => {
+        const phase = layer * 1.7;
+        const drift = Math.sin(time + phase);
+        ctx.globalAlpha = layer < 4 ? .16 : .78;
+        let previous = 105;
+        for (let x = 25; x <= 445; x++) {
+          const fade = Math.min(1, (x - 25) / 10, (445 - x) / 34);
+          const burst = bell((x - 108) / 65);
+          const jitter = samples[x] * (48 + 12 * Math.sin(x + time * 3 + phase));
+          const crest = (32 + 10 * drift) * bell((x - 282 - 10 * drift) / 45);
+          const trough = (18 + 15 * Math.cos(phase + time)) * bell((x - 354 + 16 * drift) / 34);
+          const tail = 8 * Math.sin(x / 25 + phase + time) * bell((x - 398) / 42);
+          const center = 105 + fade * (29 * bell((x - 174) / 35) - crest + trough + tail);
+          const y = Math.round(center + fade * burst * jitter);
+          const anchor = x <= 205 ? Math.round(center) : previous;
+          ctx.fillRect(x, Math.min(anchor, y), 1, Math.abs(anchor - y) + 2);
+          previous = y;
+        }
+      });
+    }
+
+    let timer: number | undefined;
+    let visible = false;
+    const update = () => {
+      clearInterval(timer);
+      if (!visible || document.hidden) return;
+      const render = () => draw(context, performance.now() / 1000);
+      render();
+      if (!motion.matches) timer = window.setInterval(render, 60);
+    };
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    }).observe(canvas);
+    motion.addEventListener('change', update);
+    document.addEventListener('visibilitychange', update);
+  }
+</script>

@@ -1,12 +1,13 @@
 ---
 // WormBakery TV Gallery：模仿 109ichiki works category 的電視轉台檢視窗
 // - 電視機：滾輪 / 按鈕切換合輯
-// - 電視下方：麵包屋 logo、視窗轉場與社團簡介
+// - 電視下方：麵包屋 Logo 與白梅
 // - 圖片撐滿 + 左上曲目清單 + 右下 windows-form 簡介
 import { ALBUMS } from '../data/albums';
 import { Image } from 'astro:assets';
 import brandLogo from '../../public/pic/bakerylogo.png';
-const popupOrder = [8, 1, 15, 4, 19, 11, 2, 22, 6, 13, 0, 17, 9, 21, 5, 14, 3, 18, 10, 23, 7, 16, 12, 20];
+import wordmark from '../bakery-wordmark.png';
+
 ---
 
 <!-- TV 區 -->
@@ -120,37 +121,11 @@ const popupOrder = [8, 1, 15, 4, 19, 11, 2, 22, 6, 13, 0, 17, 9, 21, 5, 14, 3, 1
 </section>
 
 <!-- 捲動時先由視窗覆蓋，再讓 logo 移至左側並顯示社團簡介 -->
-<section id="bakery-story" class="bakery-brand" aria-label="蚯蚓麵包屋介紹">
-  <div class="bakery-brand-sticky">
-    <div class="bakery-brand-inner">
-      <div class="bakery-logo-wrap">
-        <Image
-          src={brandLogo}
-          widths={[225, 450, 900]}
-          sizes="(max-width: 768px) 70vw, 450px"
-          width={900}
-          format="webp"
-          loading="lazy"
-          alt="蚯蚓麵包屋標準字"
-          class="bakery-logo-img acid-chroma-strong"
-        />
-      </div>
-      <div class="bakery-story-copy">
-        <p class="bakery-brand-intro">蚯蚓麵包屋是由卡蚯蚓建立的音聲社團，製作一些我覺得很酷的作品<br />希望能透過音聲作品傳達我心中的理念與複雜感受</p>
-      </div>
-    </div>
-    <div class="bakery-window-transition" aria-hidden="true">
-      {popupOrder.map((order, index) => (
-        <div
-          class="bakery-transition-window"
-          data-popup-order={order}
-          style={`left: ${(index % 6) * (100 / 6)}%; top: ${Math.floor(index / 6) * 25}%; z-index: ${order + 1};`}
-        >
-          <span>系統錯誤 #{String(index + 1).padStart(2, '0')}</span>
-          <div><strong>!</strong><small>ERROR / RETRY</small></div>
-        </div>
-      ))}
-    </div>
+<section id="bakery-story" class="bakery-brand" aria-label="蚯蚓麵包屋">
+  <div class="bakery-window-transition">
+    <canvas width="1040" height="560" aria-hidden="true"></canvas>
+    <Image src={brandLogo} width={900} format="webp" alt="蚯蚓麵包屋標準字" class="story-center-logo" />
+      <Image src={wordmark} width={960} format="webp" alt="BAKERY" class="story-wordmark" />
   </div>
 </section>
 
@@ -163,8 +138,9 @@ const popupOrder = [8, 1, 15, 4, 19, 11, 2, 22, 6, 13, 0, 17, 9, 21, 5, 14, 3, 1
 
   const section = document.getElementById('wormbakery-tv');
   const storySection = document.getElementById('bakery-story');
-  const errorWindows = storySection?.querySelectorAll<HTMLElement>('.bakery-transition-window');
-  const storyStaticQuery = window.matchMedia('(max-width: 768px), (prefers-reduced-motion: reduce)');
+  import { createFlower } from '../lib/flower';
+  const flower = createFlower(document.querySelector<HTMLCanvasElement>('.bakery-window-transition canvas'));
+  const storyStaticQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const scrollProgress = document.getElementById('tv-scroll-progress');
   const coverImg = document.getElementById('tv-cover-img') as HTMLImageElement;
   const staticOverlay = document.getElementById('tv-static');
@@ -302,30 +278,11 @@ const popupOrder = [8, 1, 15, 4, 19, 11, 2, 22, 6, 13, 0, 17, 9, 21, 5, 14, 3, 1
 
   // 原生捲動保持跟手；以 sticky 的實際行程計算進度，避免多個 observer 同時換台。
   let scheduled = false;
-  const clamp = (value: number) => Math.max(0, Math.min(1, value));
   function updateStory() {
     if (!storySection) return;
-    if (storyStaticQuery.matches) {
-      storySection.style.setProperty('--story-reveal', '1');
-      storySection.style.setProperty('--story-logo-shift', '0%');
-      storySection.style.setProperty('--story-copy-shift', '0rem');
-      errorWindows?.forEach((popup) => { popup.style.opacity = '0'; });
-      return;
-    }
     const rect = storySection.getBoundingClientRect();
-    const distance = Math.max(1, storySection.offsetHeight - window.innerHeight);
-    const progress = clamp(-rect.top / distance);
-    const fading = 1 - clamp((progress - 0.42) / 0.14);
-    const reveal = clamp((progress - 0.56) / 0.22);
-    errorWindows?.forEach((popup) => {
-      const order = Number(popup.dataset.popupOrder);
-      const appearing = clamp((progress - 0.08 - order * 0.012) / 0.06);
-      popup.style.opacity = String(appearing * fading);
-      popup.style.transform = `scale(${0.7 + appearing * 0.3})`;
-    });
-    storySection.style.setProperty('--story-reveal', String(reveal));
-    storySection.style.setProperty('--story-logo-shift', `${(1 - reveal) * 50}%`);
-    storySection.style.setProperty('--story-copy-shift', `${(1 - reveal) * 5}rem`);
+    const visibleHeight = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
+    flower(visibleHeight > rect.height * .25, storyStaticQuery.matches);
   }
   function updateScroll() {
     scheduled = false;

@@ -6,6 +6,7 @@ import LoadingScreen from '../components/LoadingScreen.astro';
 import MiniStrudelPlayer from '../components/MiniStrudelPlayer.astro';
 import WormBakeryTV from '../components/WormBakeryTV.astro';
 import Waveform from '../components/Waveform.astro';
+import SignalBackdrop from '../components/SignalBackdrop.astro';
 import { Image } from 'astro:assets';
 import heroImage from '../../public/pic/卡蚯蚓_去背.png';
 ---
@@ -13,9 +14,16 @@ import heroImage from '../../public/pic/卡蚯蚓_去背.png';
 <BaseLayout title="BAKERY / 卡蚯蚓" description="卡蚯蚓的個人作品集：寫作、編劇、音聲台本與 VTuber Staff 相關作品。">
   <LoadingScreen />
   <Navigation />
+  <script is:inline>
+    if (new URLSearchParams(location.search).get('visual') === 'crt') {
+      document.documentElement.dataset.heroVisual = 'crt';
+    }
+  </script>
 
   <!-- Hero Section：卡蚯蚓主視覺 -->
   <section id="hero-section" class="relative min-h-[70vh] flex items-center justify-center overflow-hidden pt-20">
+    <!-- 橫向聲波預覽 -->
+    <SignalBackdrop />
     <div class="relative z-10 text-center px-4">
       <!-- 主視覺圖 -->
       <div class="mb-8 w-full max-w-md mx-auto h-48 md:h-64">

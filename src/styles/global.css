@@ -494,58 +494,8 @@ h6 {
 /* ---------- 品牌區（電視下方的捲動轉場） ---------- */
 .bakery-brand {
   position: relative;
-  height: 220vh;
-  --story-reveal: 0;
-  --story-logo-shift: 50%;
-  --story-copy-shift: 5rem;
-}
-
-.bakery-brand-sticky {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 5rem 2rem;
+  height: min(100vh, 70vw);
   overflow: hidden;
-}
-
-.bakery-brand-inner {
-  width: min(1100px, 100%);
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
-  gap: 3rem;
-}
-
-.bakery-logo-wrap {
-  display: flex;
-  justify-content: center;
-  opacity: var(--story-reveal);
-  transform: translateX(var(--story-logo-shift));
-}
-
-.bakery-logo-img {
-  width: min(100%, 450px);
-  height: auto;
-  object-fit: contain;
-  display: block;
-}
-
-.bakery-story-copy {
-  padding: 2rem;
-  background: #f3f3ff;
-  color: #101016;
-  border: 3px solid #101016;
-  box-shadow: 8px 8px 0 #101016;
-  opacity: var(--story-reveal);
-  transform: translateX(var(--story-copy-shift));
-}
-
-.bakery-brand-intro {
-  line-height: 1.8;
-  margin: 0;
-  font-size: 1.1rem;
 }
 
 .bakery-window-transition {
@@ -555,48 +505,57 @@ h6 {
   pointer-events: none;
 }
 
-.bakery-transition-window {
+.bakery-window-transition .story-center-logo {
   position: absolute;
-  width: max(16.667vw, 25vh);
-  aspect-ratio: 1;
-  background: #f3f3ff;
-  color: #101016;
-  border: 2px solid #101016;
-  box-shadow: 5px 5px 0 #101016;
-  font-family: var(--font-mono);
+  top: 54%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(32%, 52vh);
+  height: auto;
+}
+
+.story-wordmark {
+  position: absolute;
+  top: calc(54% + min(15.5vw, 25.575vh));
+  transform-origin: top center;
+  left: 50%;
+  translate: -50% 0;
+  width: min(34vw, 56vh);
+  height: auto;
   opacity: 0;
-  transform: scale(0.7);
-  transform-origin: center;
+  filter: drop-shadow(0 3px 3px #16103666);
 }
 
-.bakery-transition-window span {
-  display: block;
-  padding: 0.3rem 0.45rem;
-  background: #101016;
-  color: #f3f3ff;
-  font-size: clamp(0.55rem, 0.8vw, 0.8rem);
-  font-weight: 700;
+.bakery-window-transition[data-complete] .story-wordmark {
+  opacity: 1;
+  animation: wordmark-pop .45s cubic-bezier(.2, 1.55, .45, 1);
 }
 
-.bakery-transition-window > div {
-  height: calc(100% - 1.7rem);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
+@keyframes wordmark-pop {
+  from { opacity: 0; transform: scale(.45); }
+  to { opacity: 1; transform: scale(1); }
 }
 
-.bakery-transition-window strong {
-  font-size: clamp(2rem, 5vw, 4rem);
-  line-height: 1;
+@media (prefers-reduced-motion: reduce) {
+  .bakery-window-transition[data-complete] .story-wordmark { animation: none; }
 }
 
-.bakery-transition-window small {
-  font-size: clamp(0.45rem, 0.7vw, 0.7rem);
-  white-space: nowrap;
+.bakery-window-transition canvas {
+  position: absolute;
+  top: 54%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(100%, 165vh);
+  height: auto;
+  image-rendering: pixelated;
 }
 
+.bakery-window-transition::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(transparent 0 2px, #31258c10 2px 3px);
+}
 
 /* ---------- TV 區塊 ---------- */
 .tv-section {
@@ -989,40 +948,6 @@ html[data-theme='light'] .tv-track-item {
 
 /* 手機版 */
 @media (max-width: 768px) {
-  .bakery-brand {
-    height: auto;
-  }
-
-  .bakery-brand-sticky {
-    position: relative;
-    height: auto;
-    padding: 4rem 1.25rem;
-  }
-
-  .bakery-brand-inner {
-    grid-template-columns: 1fr;
-    gap: 2rem;
-  }
-
-  .bakery-logo-wrap {
-    opacity: 1;
-    transform: none;
-  }
-
-  .bakery-logo-img {
-    width: min(70vw, 450px);
-  }
-
-  .bakery-story-copy {
-    opacity: 1;
-    transform: none;
-    padding: 1.5rem;
-  }
-
-  .bakery-window-transition {
-    display: none;
-  }
-
   .tv-sticky {
     position: relative;
     height: auto;
@@ -1073,32 +998,6 @@ html[data-theme='light'] .tv-track-item {
     display: none;
   }
   .tv-scroll-feedback {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bakery-brand {
-    height: auto;
-  }
-
-  .bakery-brand-sticky {
-    position: relative;
-    height: auto;
-    padding: 4rem 1.25rem;
-  }
-
-  .bakery-logo-wrap,
-  .bakery-story-copy {
-    transform: none;
-  }
-
-  .bakery-logo-wrap,
-  .bakery-story-copy {
-    opacity: 1;
-  }
-
-  .bakery-window-transition {
     display: none;
   }
 }
