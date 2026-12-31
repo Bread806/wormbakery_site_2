@@ -2,65 +2,65 @@
 
 <style>
   canvas {
-    display: none;
-    position: absolute;
-    width: 98%;
-    height: min(44vw, 490px);
-    top: 30%;
+    position: fixed;
+    z-index: -1;
+    left: 0;
+    width: 100%;
+    height: min(54vw, 75vh);
+    top: 50%;
     transform: translateY(-50%);
     pointer-events: none;
     image-rendering: pixelated;
-    mask-image: linear-gradient(90deg, black 26%, #0004 45% 55%, black 69%);
-  }
-  :global(html[data-hero-visual='crt']) canvas {
-    display: block;
-  }
-  :global(html[data-hero-visual='crt'] #hero-section::before) {
-    background: repeating-linear-gradient(transparent 0 2px, var(--fg) 2px 3px);
-    opacity: .04;
+    opacity: .08;
   }
   :global(html[data-theme='dark']) canvas {
     filter: invert(1);
-  }
-  @media (max-width: 640px) {
-    canvas { top: 29%; height: 55vw; }
   }
 </style>
 
 <script>
   const canvas = document.querySelector<HTMLCanvasElement>('#signal-backdrop');
   const context = canvas?.getContext('2d');
-  if (canvas && context && document.documentElement.dataset.heroVisual === 'crt') {
+  if (canvas && context) {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const noise = Array.from({ length: 10 }, () =>
-      Array.from({ length: 480 }, () => Math.random() + Math.random() - 1)
-    );
-    const bell = (distance: number) => Math.exp(-distance * distance);
+    const fragments = Array.from({ length: 420 }, (_, i) => ({
+      side: i % 2 ? 1 : -1,
+      offset: Math.random(),
+      speed: .075 + Math.random() * .09,
+      lift: Math.random() * 2 - 1,
+      length: 1 + Math.random() * 4,
+    }));
 
     function draw(ctx: CanvasRenderingContext2D, time: number) {
       ctx.clearRect(0, 0, 480, 210);
       ctx.fillStyle = '#000';
-      ctx.globalAlpha = .85;
-      ctx.fillRect(4, 105, 472, 1.5);
-      noise.forEach((samples, layer) => {
-        const phase = layer * 1.7;
-        const drift = Math.sin(time + phase);
-        ctx.globalAlpha = layer < 4 ? .16 : .78;
+      // 用離中心的距離控制相位，讓兩側的峰值同時向外移動。
+      for (const side of [-1, 1]) {
         let previous = 105;
-        for (let x = 25; x <= 445; x++) {
-          const fade = Math.min(1, (x - 25) / 10, (445 - x) / 34);
-          const burst = bell((x - 108) / 65);
-          const jitter = samples[x] * (48 + 12 * Math.sin(x + time * 3 + phase));
-          const crest = (32 + 10 * drift) * bell((x - 282 - 10 * drift) / 45);
-          const trough = (18 + 15 * Math.cos(phase + time)) * bell((x - 354 + 16 * drift) / 34);
-          const tail = 8 * Math.sin(x / 25 + phase + time) * bell((x - 398) / 42);
-          const center = 105 + fade * (29 * bell((x - 174) / 35) - crest + trough + tail);
-          const y = Math.round(center + fade * burst * jitter);
-          const anchor = x <= 205 ? Math.round(center) : previous;
-          ctx.fillRect(x, Math.min(anchor, y), 1, Math.abs(anchor - y) + 2);
+        for (let d = 0; d < 220; d++) {
+          const phase = d - time * 14;
+          const fade = 1 - d / 220;
+          const envelope = 59 * Math.exp(-((d / 83) ** 2)) + 10 * fade;
+          const cycle = phase / 20 + .095 * Math.sin(phase * .31 + side);
+          const ramp = cycle - Math.floor(cycle);
+          const spike = ramp < .8 ? ramp * 2.5 - 1 : 9 - ramp * 10;
+          const variation = .78 + .19 * Math.sin(phase * .13 + side);
+          const y = Math.round(105 + side * envelope * spike * variation * Math.min(1, d / 4));
+          ctx.globalAlpha = Math.min(1, fade * 3);
+          if (d < 45 || Math.sin(phase * .68) < .94) {
+            ctx.fillRect(240 + side * d, Math.min(y, previous), 1, Math.abs(y - previous) + 1);
+          }
           previous = y;
         }
-      });
+      }
+
+      for (const particle of fragments) {
+        const age = (time * particle.speed + particle.offset) % 1;
+        const x = 240 + particle.side * age * 220;
+        const y = 105 + particle.lift * (63 - age * 55);
+        ctx.globalAlpha = .75 * (1 - age);
+        ctx.fillRect(Math.round(x), Math.round(y), particle.length, 1);
+      }
     }
 
     let timer: number | undefined;

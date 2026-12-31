@@ -302,7 +302,6 @@ const firstWork = displayWorks[0];
     padding: 0;
     background: #17171c;
     border: 2px solid var(--fg);
-    box-shadow: 4px 5px 0 color-mix(in srgb, var(--fg) 65%, transparent);
     cursor: pointer;
     z-index: calc(20 - var(--distance));
     transform: translate(-50%, -50%) translateX(calc(var(--offset-x) + var(--drag-x, 0px)))
@@ -322,10 +321,6 @@ const firstWork = displayWorks[0];
   .cover-fallback {
     color: #fff;
     font-size: 1.75rem;
-  }
-
-  .work-cover[data-current='true'] {
-    box-shadow: 6px 6px 0 var(--fg);
   }
 
   .work-cover[data-current='true']:hover,

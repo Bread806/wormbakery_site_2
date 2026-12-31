@@ -8,24 +8,43 @@ import NenganSky from '../components/NenganSky.astro';
 const album = {
   title: '念願',
   youtubePlaylistUrl: '',
-  productTitle: '念願｜專輯',
-  contents: '內容物介紹預留文字。請在此填入商品規格、收錄內容與隨附品項。',
+  productTitle: '心之所向實體作品',
+  contents: ['實體 USB', '台詞本', '作品小卡', '蚯蚓麵包屋貼紙'],
   shops: [
     { name: '買動漫', url: '' },
     { name: '賣貨便', url: '' },
   ],
 };
 const tracks = [
-  '壽星', '捷運忠孝新生站', '神不在的地方', '穿洞', '念願',
-].map((title, index) => ({
-  title,
+  { title: '壽星', x: 4, y: 56, mobileX: 10, mobileY: 9, label: 'start' },
+  { title: '捷運忠孝新生站', x: 24, y: 30, mobileX: 24, mobileY: 29, label: 'above' },
+  { title: '神不在的地方', x: 57, y: 58, mobileX: 10, mobileY: 49, label: 'end' },
+  { title: '穿洞', x: 77, y: 30, mobileX: 24, mobileY: 69, label: 'end' },
+  { title: '念願', x: 96, y: 55, mobileX: 10, mobileY: 89, label: 'end' },
+].map((track, index) => ({
+  ...track,
   number: String(index + 1).padStart(2, '0'),
 }));
+// 由章節節點的位置產生細線，讓星軌與節點在不同尺寸下保持對齊。
+function constellationPath(mobile: boolean) {
+  const points = tracks.map((track) => mobile ? [track.mobileX, track.mobileY] : [track.x, track.y]);
+  const edge = ([x, y]: number[], sign: string) => mobile
+    ? `calc(${x}% ${sign} .7px) ${y}%`
+    : `${x}% calc(${y}% ${sign} .7px)`;
+  return `polygon(${[...points.map((point) => edge(point, '-')), ...points.slice().reverse().map((point) => edge(point, '+'))].join(', ')})`;
+}
 const credits = [
-  { role: '表演', name: '晚晚' },
+  { role: '製作', name: '蚯蚓麵包屋' },
+  { role: '聲演', name: '晚晚' },
   { role: '台本', name: '卡蚯蚓' },
-  { role: '主視覺', name: 'GIGI' },
+  { role: '後期', name: '卡蚯蚓' },
+  { role: '錄音', name: '所有聲音' },
+  { role: '主視覺', name: '吉大波' },
+  { role: '平面設計', name: 'Hank' },
+  { role: '排版', name: 'Hank' },
+  { role: '動態', name: '六楽' },
 ];
+const specialThanks = ['好多音樂 forgood music', '美好物件', '韾笙重工', '抓餅蛋', '微綠'];
 const navigation = ['home', 'story', 'shop', 'credit'];
 ---
 
@@ -83,10 +102,21 @@ const navigation = ['home', 'story', 'shop', 'credit'];
           <p>心之所向由五則短篇故事組成，描述青少年生活處於不安定狀態時的心情與抉擇。</p>
           <p>擁有傷疤的人們仍要勇敢探求，努力尋找自己的心之所向。</p>
         </div>
-        <div class="tracks">
+        <div class="tracks" style={`--constellation: ${constellationPath(false)}; --constellation-mobile: ${constellationPath(true)};`}>
+          <div class="track-path" aria-hidden="true"></div>
+          <div class="track-stars" aria-hidden="true">
+            <span style="--x: 9%; --y: 17%; --size: 16px;"></span>
+            <span style="--x: 52%; --y: 13%; --size: 21px;"></span>
+            <span style="--x: 67%; --y: 17%; --size: 12px;"></span>
+            <span style="--x: 89%; --y: 12%; --size: 19px;"></span>
+            <span style="--x: 14%; --y: 88%; --size: 18px;"></span>
+            <span style="--x: 38%; --y: 91%; --size: 14px;"></span>
+            <span style="--x: 76%; --y: 86%; --size: 17px;"></span>
+          </div>
           {tracks.map((track) => (
-            <article class="track">
-              <div class="track-heading"><span class="track-number">{track.number}</span><h3>{track.title}</h3></div>
+            <article class:list={['track', `track-${track.label}`]} style={`--x: ${track.x}%; --y: ${track.y}%; --mobile-x: ${track.mobileX}%; --mobile-y: ${track.mobileY}%;`}>
+              <span class="track-node" aria-hidden="true"></span>
+              <div class="track-heading"><span class="track-number">CH.{track.number}</span><h3>{track.title}</h3></div>
             </article>
           ))}
         </div>
@@ -102,7 +132,9 @@ const navigation = ['home', 'story', 'shop', 'credit'];
           </div>
           <div class="product-details">
             <h3>{album.productTitle}</h3>
-            <div class="contents"><h4>內容物</h4><p>{album.contents}</p></div>
+            <ul class="contents" role="list">
+              {album.contents.map((item) => <li>{item}</li>)}
+            </ul>
             <div class="shop-links">
               {album.shops.map((shop) => shop.url ? (
                 <a class="btn-retro" href={shop.url} target="_blank" rel="noopener noreferrer">{shop.name} <span aria-hidden="true">↗</span></a>
@@ -119,6 +151,12 @@ const navigation = ['home', 'story', 'shop', 'credit'];
         <dl class="credits">
           {credits.map(({ role, name }) => <div class="credit-row"><dt>{role}</dt><dd>{name}</dd></div>)}
         </dl>
+        <div class="special-thanks">
+          <h3>特別感謝</h3>
+          <ul role="list">
+            {specialThanks.map((name) => <li>{name}</li>)}
+          </ul>
+        </div>
       </section>
     </main>
 
@@ -164,9 +202,21 @@ const navigation = ['home', 'story', 'shop', 'credit'];
 </html>
 
 <style>
+  @font-face {
+    font-family: 'Nengan Serif';
+    src: url('/fonts/nengan/NotoSerifCJKtc-Light.woff2') format('woff2');
+    font-weight: 300;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Nengan Serif';
+    src: url('/fonts/nengan/NotoSerifCJKtc-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+  }
   :global(html:has(.album-title)) { color-scheme: dark; scroll-padding-top: 96px; }
   body {
-    font-family: 'Noto Serif TC', serif;
+    font-family: 'Nengan Serif', 'Noto Serif TC', 'Yu Mincho', serif;
     font-weight: 400;
     letter-spacing: .06em;
     isolation: isolate;
@@ -174,7 +224,7 @@ const navigation = ['home', 'story', 'shop', 'credit'];
     color: #eeeef0;
   }
   main, footer { position: relative; z-index: 1; }
-  h1, h2, h3, h4 { font-family: 'Noto Serif TC', serif; font-weight: 300; letter-spacing: .12em; }
+  h1, h2, h3, h4 { font-family: inherit; font-weight: 300; letter-spacing: .12em; }
   a { color: inherit; text-decoration: none; }
   a:focus-visible, button:focus-visible { outline: 2px solid #eeeef0; outline-offset: 6px; }
   .skip-link { position: fixed; top: -100px; left: 16px; z-index: 100; padding: 12px; background: #101016; }
@@ -206,30 +256,68 @@ const navigation = ['home', 'story', 'shop', 'credit'];
   .placeholder-cross { font-size: 30px; font-weight: 300; }
   .product-placeholder small { font: 10px var(--font-mono); letter-spacing: .15em; }
   .product-details h3 { font-size: 28px; line-height: 1.6; }
-  .contents { margin: 32px 0 40px; }
-  .contents h4 { font-size: 13px; color: #b1b1b9; }
-  .contents p { font-size: 14px; color: #aaaab5; line-height: 2; margin: 12px 0 0; }
+  .product-details h3::after { content: ''; display: block; width: 48px; height: 1px; margin-top: 16px; background: rgb(238 238 240 / .65); }
+  .contents { margin: 16px 0 32px; padding: 0; list-style: none; font-size: 16px; color: #c0c0c8; line-height: 2.2; }
   .shop-links { display: flex; gap: 20px; flex-wrap: wrap; }
-  .story { max-width: 700px; margin: auto; text-align: center; }
+  .story { max-width: 1056px; margin: auto; text-align: center; }
   .story-intro { max-width: 650px; margin: 0 auto 64px; color: #c0c0c8; font-size: 16px; line-height: 2.3; }
   .story-intro p { margin: 0; }
   .story-intro p + p { margin-top: 24px; }
-  .tracks { display: grid; max-width: 650px; margin: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: 'first . second' 'third fourth fifth'; column-gap: 16px; row-gap: 36px; }
-  .track:nth-child(1) { grid-area: first; }
-  .track:nth-child(2) { grid-area: second; }
-  .track:nth-child(3) { grid-area: third; }
-  .track:nth-child(4) { grid-area: fourth; }
-  .track:nth-child(5) { grid-area: fifth; }
-  .track-heading { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .track:nth-child(1) .track-heading, .track:nth-child(3) .track-heading { align-items: flex-start; text-align: left; }
-  .track:nth-child(2) .track-heading, .track:nth-child(5) .track-heading { align-items: flex-end; text-align: right; }
-  .track-number { font: 11px var(--font-mono); color: #898994; }
-  .track h3 { font-size: 25px; line-height: 1.6; }
+  .tracks { position: relative; max-width: 1056px; height: 260px; margin: auto; }
+  .track-path {
+    position: absolute;
+    inset: 0;
+    background: #aabbdc;
+    opacity: .8;
+    clip-path: var(--constellation);
+    pointer-events: none;
+  }
+  .track-stars { position: absolute; inset: 0; pointer-events: none; }
+  .track-stars span {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--size);
+    height: var(--size);
+    transform: translate(-50%, -50%);
+    background: #c3d5f4;
+    opacity: .65;
+    clip-path: polygon(50% 0%, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0% 50%, 42% 42%);
+  }
+  .track { position: absolute; left: var(--x); top: var(--y); }
+  .track-node {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 12px;
+    height: 12px;
+    transform: translate(-50%, -50%);
+    background: #d3e2ff;
+    box-shadow: 0 0 12px #9db8ed85;
+  }
+  .track-heading {
+    position: absolute;
+    top: 17px;
+    left: -6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: max-content;
+    text-align: left;
+    text-shadow: 0 1px 12px #070913, 0 1px 5px #070913;
+  }
+  .track-above .track-heading { top: auto; bottom: 17px; }
+  .track-end .track-heading { left: auto; right: -6px; text-align: right; }
+  .track-number { font: 12px var(--font-mono); color: #b2c3e4; letter-spacing: .08em; }
+  .track h3 { font-size: clamp(18px, 2.15vw, 25px); line-height: 1.55; }
   .credit { max-width: 780px; margin: auto; }
   .credits { width: fit-content; margin: 64px auto 0; font-weight: 300; }
   .credit-row { display: grid; grid-template-columns: 5em minmax(5em, auto); gap: clamp(32px, 8vw, 96px); margin-bottom: 28px; font-size: 18px; }
   .credit-row dt { text-align: justify; text-align-last: justify; color: #a9a9b3; }
   .credit-row dd { margin: 0; }
+  .special-thanks { margin: 64px auto 0; text-align: center; font-weight: 300; }
+  .special-thanks h3 { margin-bottom: 24px; font-size: 20px; }
+  .special-thanks ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; font-size: 17px; }
   footer { max-width: 1056px; margin: 128px auto 0; padding: 28px 0 40px; border-top: 1px solid #3e3e48; display: flex; justify-content: center; color: #aaaab5; font: 12px var(--font-mono); }
   footer a:hover { color: #fff; }
   @media (max-width: 767px) {
@@ -250,10 +338,23 @@ const navigation = ['home', 'story', 'shop', 'credit'];
     .product-details h3 { font-size: 24px; }
     .story, .credit { padding-left: 8px; padding-right: 8px; }
     .story-intro { margin-bottom: 48px; font-size: 15px; }
-    .tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: none; gap: 32px 16px; }
-    .tracks .track { grid-area: auto; }
-    .track h3 { font-size: 18px; }
     footer { margin: 88px 24px 0; }
+  }
+  @media (max-width: 620px) {
+    .tracks { height: 380px; max-width: 400px; }
+    .track-path { clip-path: var(--constellation-mobile); }
+    .track-stars { display: none; }
+    .track { left: var(--mobile-x); top: var(--mobile-y); }
+    .tracks .track-heading {
+      top: 0;
+      bottom: auto;
+      left: 18px;
+      right: auto;
+      transform: translateY(-50%);
+      text-align: left;
+    }
+    .track-node { width: 10px; height: 10px; }
+    .track h3 { font-size: 18px; }
   }
   @media (prefers-reduced-motion: reduce) {
     :global(html:has(.album-title)) { scroll-behavior: auto; }
