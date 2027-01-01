@@ -1,0 +1,429 @@
+---
+import { getImage } from 'astro:assets';
+import logo from '../../public/pic/bakery_type_black_cropped.png';
+
+const mark = await getImage({ src: logo, width: 384, format: 'webp' });
+const views = [
+  { id: 'front', title: 'FRONT', alt: '卡蚯蚓正面全身', width: 968, height: 2400 },
+  { id: 'side', title: 'SIDE', alt: '卡蚯蚓側面全身', width: 450, height: 2000 },
+  { id: 'back', title: 'BACK', alt: '背面的露肩上衣及刺繡牛仔寬褲', width: 764, height: 2000 },
+  { id: 'earrings', title: 'EARRINGS', alt: '金屬太陽花耳飾和右耳的黑色工業耳環', width: 719, height: 302 },
+];
+---
+
+<section id="character" aria-label="卡蚯蚓三視圖">
+  <div class="stage">
+    <svg class="leaders" viewBox="0 0 1000 600" aria-hidden="true">
+      <path d="M150 135H412L479 202 M367 434H413L459 388 M611 99L642 68H815 M625 306L693 374H782" />
+      {[[479,202], [459,388], [611,99], [625,306]].map(([x,y]) =>
+        <rect x={x - 3} y={y - 3} width="6" height="6" />)}
+    </svg>
+
+    {views.map(({ id, title, alt, width, height }) => (
+      <a class:list={['view', id, { frame: id !== 'front' }]}
+         href={`/pic/character/${id}.webp`} data-title={title}
+         aria-label={`放大查看${alt}`} aria-haspopup="dialog">
+        <span class={id === 'front' ? 'front-label' : 'bar'}>{title}</span>
+        <span class="art">
+          <img src={`/pic/character/${id}.webp`} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
+        </span>
+      </a>
+    ))}
+
+    <div class="frame pods">
+      <button class="bar" type="button" aria-haspopup="dialog" aria-label="放大查看 AirPods 耳機盒">AIRPODS.3D</button>
+      <div class="studio" data-logo={mark.src}>
+        <img class="fallback" src="/pic/character/case.webp" width="1000" height="1000" loading="lazy" alt="白色入耳式耳機與印有 BAKERY 標誌的充電盒" />
+        <canvas tabindex="0" aria-label="3D 耳機與充電盒，拖曳或按方向鍵旋轉，按 Home 回到初始角度"></canvas>
+        <div class="controls">
+          <span>
+            <svg width="25" height="16" viewBox="0 0 25 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M7 3C-3 6 1 12 13 12C26 12 28 3 12 3M10 8L14 12L10 16"/>
+            </svg>
+            拖曳旋轉
+          </span>
+          <button class="lid" type="button" aria-expanded="true">闔蓋</button>
+        </div>
+      </div>
+    </div>
+
+    <a class="sheet" href="/pic/character/sheet.webp" data-title="完整三視圖" aria-haspopup="dialog">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M1 5V1H5M13 1H17V5M17 13V17H13M5 17H1V13M5 6H13V12H5Z"/>
+      </svg>
+      完整三視圖
+    </a>
+  </div>
+
+  <dialog class="frame viewer" aria-labelledby="detail-title">
+    <div class="bar">
+      <span id="detail-title"></span>
+      <button type="button" class="zoom" aria-label="放大圖片">＋</button>
+      <button type="button" class="close" aria-label="關閉視窗" autofocus>×</button>
+    </div>
+    <div class="detail" tabindex="0" role="region" aria-labelledby="detail-title">
+      <img alt="" draggable="false" />
+    </div>
+  </dialog>
+</section>
+
+<script>
+  const section = document.querySelector<HTMLElement>('#character')!;
+  const dialog = section.querySelector('dialog')!;
+  const title = dialog.querySelector('#detail-title')!;
+  const detail = dialog.querySelector<HTMLElement>('.detail')!;
+  const photo = detail.querySelector('img')!;
+  const zoom = dialog.querySelector<HTMLButtonElement>('.zoom')!;
+  const pods = section.querySelector<HTMLElement>('.pods')!;
+  const studio = pods.querySelector<HTMLElement>('.studio')!;
+
+  function setZoom(enlarge: boolean, x = .5, y = .5) {
+    detail.classList.toggle('enlarged', enlarge);
+    zoom.textContent = enlarge ? '−' : '＋';
+    zoom.setAttribute('aria-label', enlarge ? '縮小圖片' : '放大圖片');
+    detail.scrollLeft = detail.scrollWidth * x - detail.clientWidth / 2;
+    detail.scrollTop = detail.scrollHeight * y - detail.clientHeight / 2;
+  }
+
+  section.querySelectorAll<HTMLAnchorElement>('a[data-title]').forEach(link => {
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const label = link.dataset.title!;
+      title.textContent = label;
+      photo.alt = link.querySelector('img')?.alt ?? label;
+      photo.src = link.href;
+      dialog.classList.toggle('portrait', link.matches('.front, .side, .back'));
+      dialog.showModal();
+    });
+  });
+  photo.addEventListener('load', () => {
+    if (dialog.classList.contains('portrait')) setZoom(true, .5, 0);
+  });
+  zoom.addEventListener('click', () => setZoom(!detail.classList.contains('enlarged')));
+  let drag: { x: number; y: number; left: number; top: number } | undefined;
+  photo.addEventListener('pointerdown', event => {
+    drag = undefined;
+    if (event.pointerType !== 'mouse' || !detail.classList.contains('enlarged')) return;
+    photo.setPointerCapture(event.pointerId);
+    drag = { x: event.clientX, y: event.clientY, left: detail.scrollLeft, top: detail.scrollTop };
+  });
+  photo.addEventListener('pointermove', event => {
+    if (!drag || !photo.hasPointerCapture(event.pointerId)) return;
+    detail.scrollLeft = drag.left + drag.x - event.clientX;
+    detail.scrollTop = drag.top + drag.y - event.clientY;
+  });
+  photo.addEventListener('click', event => {
+    if (drag && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 4) return;
+    const rect = photo.getBoundingClientRect();
+    setZoom(!detail.classList.contains('enlarged'),
+      (event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
+  });
+  pods.querySelector('button')!.addEventListener('click', () => {
+    title.textContent = 'AIRPODS.3D';
+    dialog.append(studio);
+    dialog.showModal();
+  });
+  dialog.querySelector('.close')!.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    if (studio.parentElement === dialog) pods.append(studio);
+    dialog.classList.remove('portrait');
+    setZoom(false);
+    photo.removeAttribute('src');
+  });
+
+  // 各視窗進入畫面才彈出，慢速捲動時也看得到下排的進場動畫。
+  const threshold = .16;
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.intersectionRatio < threshold) continue;
+      observer.unobserve(entry.target);
+      entry.target.classList.add('arrived');
+      if (entry.target === section) {
+        import('../lib/earbuds').then(({ mountEarbuds }) => mountEarbuds(studio))
+          .catch(() => studio.classList.remove('ready'));
+      }
+    }
+  }, { threshold });
+  section.classList.add('watching');
+  observer.observe(section);
+  section.querySelectorAll('.stage > .frame').forEach(panel => observer.observe(panel));
+</script>
+
+<style>
+  #character {
+    --ink: #3021a8;
+    --paper: #eeeafa;
+    --wire: #6254bb;
+    --shade: #5745ba66;
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: min(100svh, 77vw);
+    padding: calc(4.25rem + 1.5svh) 0 1.5svh;
+  }
+  :global(html[data-theme="dark"]) #character {
+    --wire: #b3a5ff;
+    --shade: #917bfa52;
+  }
+  #character::after, .viewer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(transparent 0 2px, #31258c10 2px 3px);
+  }
+  .stage {
+    position: relative;
+    width: min(96%, max(900px, (97svh - 4.25rem) * 5 / 3), 1550px);
+    aspect-ratio: 5/3;
+    container-type: inline-size;
+  }
+  .leaders {
+    position: absolute;
+    width: 100%;
+    color: var(--wire);
+    pointer-events: none;
+  }
+  .leaders path { fill: none; stroke: currentColor; }
+  .leaders rect { fill: currentColor; }
+  .frame {
+    --line: clamp(2px, .21vw, 3px);
+    display: flex;
+    flex-direction: column;
+    border: var(--line) solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: .47em .47em 0 var(--shade);
+  }
+  .stage > :is(.view, .pods, .sheet) { position: absolute; }
+  .bar, .front-label {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: .5em;
+    font: bold clamp(12px, 1.22cqw, 18px)/1.2 monospace;
+    letter-spacing: -.03em;
+  }
+  .bar {
+    padding: .14em .36em;
+    border-bottom: var(--line) solid var(--ink);
+  }
+  .bar::before {
+    content: '';
+    order: 1;
+    flex: 1;
+    height: .82em;
+    background: repeating-linear-gradient(113deg, transparent 0 .32em, currentColor .32em .44em);
+  }
+  .stage .bar::after {
+    content: '';
+    order: 2;
+    width: .72em;
+    height: .61em;
+    border: .1em solid;
+    border-top-width: .19em;
+    box-shadow: -.19em .16em 0 -.09em var(--paper), -.19em .16em;
+    margin: 0 .08em .12em .12em;
+  }
+  .art, .detail {
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    flex: 1;
+    background-color: #f6f5ff;
+    background-image: linear-gradient(#5a47bb14 1px, transparent 1px),
+      linear-gradient(90deg, #5a47bb14 1px, transparent 1px);
+    background-size: 22px 22px;
+    background-position: center;
+  }
+  .art { position: relative; }
+  .art img {
+    position: absolute;
+    width: 92%;
+    height: 94%;
+    object-fit: contain;
+    filter: drop-shadow(3px 3px 0 #6453c52e);
+  }
+  .front {
+    left: 43%;
+    width: 24%;
+    top: 2%;
+    height: 96%;
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .front .art { background: none; }
+  .front img {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(5px 5px 0 var(--shade));
+  }
+  .front-label {
+    justify-content: center;
+    color: var(--wire);
+    margin-top: .6em;
+    letter-spacing: .08em;
+  }
+  .front-label::before, .front-label::after {
+    content: '';
+    width: 1.6em;
+    border-top: 1px solid;
+  }
+  .side { left: 2%; top: 10%; width: 16.5%; height: 68%; }
+  .back { left: 20.8%; top: 26%; width: 18.6%; height: 64%; }
+  .earrings { left: 72%; top: 6%; width: 25%; height: 29%; }
+  .pods { left: 70%; top: 47%; width: 27%; height: 46%; }
+  .earrings .art, .studio { background: #201951; }
+  .earrings img { width: 88%; filter: drop-shadow(0 0 8px #c8b5ff66); }
+  .earrings .art::before, .earrings .art::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    width: 8%;
+    aspect-ratio: 1;
+    background: white;
+    clip-path: polygon(50% 0, 59% 39%, 100% 50%, 59% 60%, 50% 100%, 41% 60%, 0 50%, 41% 39%);
+    animation: glint 3.5s steps(7) infinite;
+  }
+  .earrings .art::before { left: 11%; top: 39%; }
+  .earrings .art::after { left: 44%; top: 49%; animation-delay: -1.4s; }
+  @keyframes glint {
+    0%, 35%, 100% { scale: 0; }
+    14% { scale: 1.3; }
+  }
+  .sheet {
+    left: 10.25%;
+    top: 83%;
+    translate: -50% 0;
+    display: flex;
+    gap: .6em;
+    align-items: center;
+    justify-content: center;
+    color: var(--wire);
+    padding: .5em;
+    white-space: nowrap;
+    font-weight: bold;
+    font-size: clamp(13px, 1.12cqw, 17px);
+  }
+  .view, .pods .bar, .detail img { cursor: zoom-in; }
+  .stage a:focus-visible { outline: 2px dashed var(--wire); outline-offset: 6px; }
+  .view:hover .bar, .pods .bar:hover, .viewer .bar button:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .front:hover .front-label, .sheet:hover { text-decoration: underline; text-underline-offset: .25em; }
+
+  .studio {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    color: #eeeaff;
+    background: radial-gradient(ellipse at 50% 45%, #453782, #15103f 77%);
+    container-type: inline-size;
+  }
+  .studio canvas, .fallback {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .studio:not(.ready) :is(canvas, .controls), .studio.ready .fallback { visibility: hidden; }
+  .studio canvas { cursor: grab; touch-action: none; outline-offset: -4px; }
+  .studio canvas:active { cursor: grabbing; }
+  .controls, .controls span {
+    display: flex;
+    align-items: center;
+    gap: .5em;
+  }
+  .controls {
+    pointer-events: none;
+    position: absolute;
+    bottom: .6em;
+    left: .8em;
+    right: .8em;
+    justify-content: space-between;
+    font-size: clamp(12px, 4.4cqw, 16px);
+    font-weight: 500;
+    letter-spacing: .04em;
+  }
+  .lid {
+    pointer-events: auto;
+    cursor: pointer;
+    padding: .25em .8em;
+    border: 1px solid;
+  }
+  .lid:hover { background: var(--paper); color: var(--ink); }
+
+  :global(html:has(#character dialog[open])) { overflow: hidden; }
+  .viewer {
+    position: fixed;
+    margin: auto;
+    padding: 0;
+    width: min(92vw, 1150px);
+    height: 88dvh;
+    overflow: hidden;
+  }
+  .viewer:not([open]), .viewer:has(.studio) :is(.detail, .zoom) { display: none; }
+  .viewer.portrait { width: min(92vw, 71dvh); }
+  .viewer:has(.studio) { width: min(92vw, 85dvh); height: min(92vw, 85dvh); }
+  .viewer::backdrop { background: #0d0a31b8; }
+  .viewer .bar { font-size: 17px; padding-left: .65em; }
+  .viewer .bar button { order: 2; cursor: pointer; width: 36px; height: 34px; font-size: 24px; }
+  .detail { overflow: auto; overscroll-behavior: contain; grid-template: 100% / 100%; }
+  .detail img { max-width: 100%; max-height: 100%; }
+  .detail img[src$="earrings.webp"] { width: 100%; }
+  .detail.enlarged { display: block; }
+  .detail.enlarged img {
+    max-width: none;
+    max-height: none;
+    width: max(170%, min(3000px, 480%));
+    margin: auto;
+    cursor: zoom-out;
+  }
+  .portrait .detail.enlarged img {
+    width: auto;
+    height: 230%;
+  }
+  .detail.enlarged img[src$="earrings.webp"] { width: 140%; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .watching .stage > .frame:not(.arrived, :focus-within) { opacity: 0; }
+    .stage > .frame.arrived {
+      animation: open-panel .38s cubic-bezier(.2, 1.35, .4, 1) backwards;
+      transform-origin: 50% 20%;
+    }
+    .stage > .side.arrived { animation-delay: .08s; }
+    .stage > .back.arrived { animation-delay: .18s; }
+    .stage > .earrings.arrived { animation-delay: .26s; }
+    .stage > .pods.arrived { animation-delay: .36s; }
+    .arrived .stage .leaders { animation: trace .65s ease-out both; }
+    @keyframes open-panel {
+      from { opacity: 0; transform: scale(.5); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes trace {
+      from { opacity: 0; clip-path: inset(0 50%); }
+      to { opacity: 1; clip-path: inset(0); }
+    }
+  }
+  @media (max-width: 760px) {
+    .stage { width: min(94%, 510px, max(310px, (97svh - 4.25rem) / 2.18)); aspect-ratio: 1/2.18; }
+    .leaders { display: none; }
+    .side { left: 1%; top: 1%; width: 33%; height: 33%; }
+    .back { left: 5%; top: 37%; width: 34%; height: 32%; }
+    .front { left: 42%; width: 57%; height: 68%; top: 1%; }
+    .earrings { left: 1%; top: 73%; width: 43%; height: 17%; }
+    .pods { left: 47%; top: 73%; width: 51%; height: 26%; }
+    .sheet { left: 22%; top: 92%; }
+    .frame { box-shadow: 4px 4px 0 var(--shade); }
+    .bar, .front-label { font-size: clamp(12px, 3.6cqw, 16px); }
+    .controls { left: .5em; right: .5em; bottom: .4em; }
+    .controls span { gap: .28em; }
+    .lid { padding: .25em .55em; }
+  }
+</style>
