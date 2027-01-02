@@ -1,13 +1,9 @@
 ---
-import { getImage } from 'astro:assets';
-import logo from '../../public/pic/bakery_type_black_cropped.png';
-
-const mark = await getImage({ src: logo, width: 384, format: 'webp' });
 const views = [
   { id: 'front', title: 'FRONT', alt: '卡蚯蚓正面全身', width: 968, height: 2400 },
   { id: 'side', title: 'SIDE', alt: '卡蚯蚓側面全身', width: 450, height: 2000 },
-  { id: 'back', title: 'BACK', alt: '背面的露肩上衣及刺繡牛仔寬褲', width: 764, height: 2000 },
-  { id: 'earrings', title: 'EARRINGS', alt: '金屬太陽花耳飾和右耳的黑色工業耳環', width: 719, height: 302 },
+  { id: 'back', title: 'BACK', alt: '露肩上衣與牛仔褲的背面細節', width: 708, height: 1355 },
+  { id: 'earrings', title: 'EARRINGS', alt: '兩款金屬太陽花耳飾', width: 407, height: 192 },
 ];
 ---
 
@@ -31,10 +27,10 @@ const views = [
     ))}
 
     <div class="frame pods">
-      <button class="bar" type="button" aria-haspopup="dialog" aria-label="放大查看 AirPods 耳機盒">AIRPODS.3D</button>
-      <div class="studio" data-logo={mark.src}>
-        <img class="fallback" src="/pic/character/case.webp" width="1000" height="1000" loading="lazy" alt="白色入耳式耳機與印有 BAKERY 標誌的充電盒" />
-        <canvas tabindex="0" aria-label="3D 耳機與充電盒，拖曳或按方向鍵旋轉，按 Home 回到初始角度"></canvas>
+      <button class="bar" type="button" aria-haspopup="dialog" aria-label="放大查看 AirPods Pro 2 耳機與充電盒">AIRPODS PRO 2</button>
+      <div class="studio">
+        <img class="fallback" src="/pic/character/case.webp" width="1000" height="1000" loading="lazy" alt="AirPods Pro 2 與白色 USB-C 充電盒" />
+        <canvas tabindex="0" aria-label="AirPods Pro 2 與 USB-C 充電盒，拖曳或按方向鍵旋轉，按 Home 回到初始角度"></canvas>
         <div class="controls">
           <span>
             <svg width="25" height="16" viewBox="0 0 25 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -42,17 +38,11 @@ const views = [
             </svg>
             拖曳旋轉
           </span>
+          <button class="port" type="button" aria-label="查看底部 USB-C 充電孔">USB-C</button>
           <button class="lid" type="button" aria-expanded="true">闔蓋</button>
         </div>
       </div>
     </div>
-
-    <a class="sheet" href="/pic/character/sheet.webp" data-title="完整三視圖" aria-haspopup="dialog">
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-        <path d="M1 5V1H5M13 1H17V5M17 13V17H13M5 17H1V13M5 6H13V12H5Z"/>
-      </svg>
-      完整三視圖
-    </a>
   </div>
 
   <dialog class="frame viewer" aria-labelledby="detail-title">
@@ -94,11 +84,12 @@ const views = [
       photo.alt = link.querySelector('img')?.alt ?? label;
       photo.src = link.href;
       dialog.classList.toggle('portrait', link.matches('.front, .side, .back'));
+      dialog.classList.toggle('full-body', link.matches('.front, .side'));
       dialog.showModal();
     });
   });
   photo.addEventListener('load', () => {
-    if (dialog.classList.contains('portrait')) setZoom(true, .5, 0);
+    if (dialog.classList.contains('full-body')) setZoom(true, .5, 0);
   });
   zoom.addEventListener('click', () => setZoom(!detail.classList.contains('enlarged')));
   let drag: { x: number; y: number; left: number; top: number } | undefined;
@@ -119,8 +110,9 @@ const views = [
     setZoom(!detail.classList.contains('enlarged'),
       (event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
   });
-  pods.querySelector('button')!.addEventListener('click', () => {
-    title.textContent = 'AIRPODS.3D';
+  const expandPods = pods.querySelector('.bar')!;
+  expandPods.addEventListener('click', () => {
+    title.textContent = expandPods.textContent;
     dialog.append(studio);
     dialog.showModal();
   });
@@ -130,10 +122,20 @@ const views = [
   });
   dialog.addEventListener('close', () => {
     if (studio.parentElement === dialog) pods.append(studio);
-    dialog.classList.remove('portrait');
+    dialog.classList.remove('portrait', 'full-body');
     setZoom(false);
     photo.removeAttribute('src');
   });
+
+  async function loadAirPods() {
+    const gl = studio.querySelector('canvas')!.getContext('webgl2', { antialias: true, alpha: true });
+    if (!gl) return;
+    const [{ mountEarbuds }, { createAirPods }] = await Promise.all([
+      import('../lib/earbuds'),
+      import('../lib/airpods-pro'),
+    ]);
+    mountEarbuds(studio, gl, createAirPods());
+  }
 
   // 各視窗進入畫面才彈出，慢速捲動時也看得到下排的進場動畫。
   const threshold = .16;
@@ -143,8 +145,7 @@ const views = [
       observer.unobserve(entry.target);
       entry.target.classList.add('arrived');
       if (entry.target === section) {
-        import('../lib/earbuds').then(({ mountEarbuds }) => mountEarbuds(studio))
-          .catch(() => studio.classList.remove('ready'));
+        loadAirPods().catch(() => studio.classList.remove('ready'));
       }
     }
   }, { threshold });
@@ -199,7 +200,7 @@ const views = [
     color: var(--ink);
     box-shadow: .47em .47em 0 var(--shade);
   }
-  .stage > :is(.view, .pods, .sheet) { position: absolute; }
+  .stage > :is(.view, .pods) { position: absolute; }
   .bar, .front-label {
     display: flex;
     align-items: center;
@@ -278,44 +279,14 @@ const views = [
   .earrings { left: 72%; top: 6%; width: 25%; height: 29%; }
   .pods { left: 70%; top: 47%; width: 27%; height: 46%; }
   .earrings .art, .studio { background: #201951; }
-  .earrings img { width: 88%; filter: drop-shadow(0 0 8px #c8b5ff66); }
-  .earrings .art::before, .earrings .art::after {
-    content: '';
-    position: absolute;
-    z-index: 1;
-    width: 8%;
-    aspect-ratio: 1;
-    background: white;
-    clip-path: polygon(50% 0, 59% 39%, 100% 50%, 59% 60%, 50% 100%, 41% 60%, 0 50%, 41% 39%);
-    animation: glint 3.5s steps(7) infinite;
-  }
-  .earrings .art::before { left: 11%; top: 39%; }
-  .earrings .art::after { left: 44%; top: 49%; animation-delay: -1.4s; }
-  @keyframes glint {
-    0%, 35%, 100% { scale: 0; }
-    14% { scale: 1.3; }
-  }
-  .sheet {
-    left: 10.25%;
-    top: 83%;
-    translate: -50% 0;
-    display: flex;
-    gap: .6em;
-    align-items: center;
-    justify-content: center;
-    color: var(--wire);
-    padding: .5em;
-    white-space: nowrap;
-    font-weight: bold;
-    font-size: clamp(13px, 1.12cqw, 17px);
-  }
+  .earrings img { width: 82%; filter: none; }
   .view, .pods .bar, .detail img { cursor: zoom-in; }
   .stage a:focus-visible { outline: 2px dashed var(--wire); outline-offset: 6px; }
   .view:hover .bar, .pods .bar:hover, .viewer .bar button:hover {
     background: var(--ink);
     color: var(--paper);
   }
-  .front:hover .front-label, .sheet:hover { text-decoration: underline; text-underline-offset: .25em; }
+  .front:hover .front-label { text-decoration: underline; text-underline-offset: .25em; }
 
   .studio {
     position: relative;
@@ -329,7 +300,7 @@ const views = [
     position: absolute;
     inset: 0;
     width: 100%;
-    height: 100%;
+    height: calc(100% - clamp(36px, 14cqw, 54px));
     object-fit: contain;
   }
   .studio:not(.ready) :is(canvas, .controls), .studio.ready .fallback { visibility: hidden; }
@@ -351,37 +322,40 @@ const views = [
     font-weight: 500;
     letter-spacing: .04em;
   }
-  .lid {
+  .port { margin-left: auto; }
+  .stage .port { display: none; }
+  .controls button {
     pointer-events: auto;
     cursor: pointer;
     padding: .25em .8em;
     border: 1px solid;
   }
-  .lid:hover { background: var(--paper); color: var(--ink); }
+  .controls button:hover { background: var(--paper); color: var(--ink); }
 
   :global(html:has(#character dialog[open])) { overflow: hidden; }
   .viewer {
     position: fixed;
     margin: auto;
     padding: 0;
-    width: min(92vw, 1150px);
-    height: 88dvh;
+    width: min(92vw, 640px);
+    height: min(88dvh, 58vw, 410px);
     overflow: hidden;
   }
   .viewer:not([open]), .viewer:has(.studio) :is(.detail, .zoom) { display: none; }
-  .viewer.portrait { width: min(92vw, 71dvh); }
+  .viewer.portrait { width: min(92vw, 71dvh); height: 88dvh; }
+  .viewer.full-body { width: min(92vw, 84dvh); }
   .viewer:has(.studio) { width: min(92vw, 85dvh); height: min(92vw, 85dvh); }
   .viewer::backdrop { background: #0d0a31b8; }
   .viewer .bar { font-size: 17px; padding-left: .65em; }
   .viewer .bar button { order: 2; cursor: pointer; width: 36px; height: 34px; font-size: 24px; }
   .detail { overflow: auto; overscroll-behavior: contain; grid-template: 100% / 100%; }
   .detail img { max-width: 100%; max-height: 100%; }
-  .detail img[src$="earrings.webp"] { width: 100%; }
+  .viewer:not(.portrait) .detail:not(.enlarged) img { width: 100%; }
   .detail.enlarged { display: block; }
   .detail.enlarged img {
     max-width: none;
     max-height: none;
-    width: max(170%, min(3000px, 480%));
+    width: 140%;
     margin: auto;
     cursor: zoom-out;
   }
@@ -389,7 +363,11 @@ const views = [
     width: auto;
     height: 230%;
   }
-  .detail.enlarged img[src$="earrings.webp"] { width: 140%; }
+  .full-body .detail.enlarged img {
+    height: auto;
+    max-height: 230%;
+    max-width: calc(100% - 24px);
+  }
 
   @media (prefers-reduced-motion: no-preference) {
     .watching .stage > .frame:not(.arrived, :focus-within) { opacity: 0; }
@@ -417,13 +395,12 @@ const views = [
     .side { left: 1%; top: 1%; width: 33%; height: 33%; }
     .back { left: 5%; top: 37%; width: 34%; height: 32%; }
     .front { left: 42%; width: 57%; height: 68%; top: 1%; }
-    .earrings { left: 1%; top: 73%; width: 43%; height: 17%; }
+    .earrings { left: 1%; top: 76%; width: 43%; height: 19%; }
     .pods { left: 47%; top: 73%; width: 51%; height: 26%; }
-    .sheet { left: 22%; top: 92%; }
     .frame { box-shadow: 4px 4px 0 var(--shade); }
     .bar, .front-label { font-size: clamp(12px, 3.6cqw, 16px); }
     .controls { left: .5em; right: .5em; bottom: .4em; }
     .controls span { gap: .28em; }
-    .lid { padding: .25em .55em; }
+    .controls button { padding: .25em .55em; }
   }
 </style>
