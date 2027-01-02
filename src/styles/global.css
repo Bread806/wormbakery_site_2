@@ -215,43 +215,14 @@ h6 {
 }
 
 /* ---------- 10. 背景質感 ---------- */
-.bg-noise {
+.page-grid {
   position: relative;
-}
-.bg-noise::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
-  pointer-events: none;
-  mix-blend-mode: soft-light;
-  z-index: 1;
+  --grid-line: color-mix(in srgb, var(--border) 8%, transparent);
+  background-image: linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
-.bg-grid {
-  background-image: linear-gradient(to right, var(--border) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
-  background-size: 40px 40px;
-  opacity: 0.15;
-}
-
-/* Hero 對比：拉開物件與背景 */
-#hero-section {
-  background-color: var(--bg);
-  position: relative;
-}
-/* 格線背景改用偽元素，避免 opacity 連帶子孫一起淡化 */
-#hero-section::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(to right, var(--border) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
-  background-size: 40px 40px;
-  opacity: 0.08;
-  pointer-events: none;
-  z-index: 0;
-}
 .hero-kacha-img {
   filter: drop-shadow(-4px 0 var(--accent-red)) drop-shadow(4px 0 var(--accent-cyan))
     drop-shadow(0 0 24px rgba(0, 0, 0, 0.25));
@@ -548,13 +519,6 @@ h6 {
   width: min(100%, 165vh);
   height: auto;
   image-rendering: pixelated;
-}
-
-.bakery-window-transition::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(transparent 0 2px, #31258c10 2px 3px);
 }
 
 /* ---------- TV 區塊 ---------- */
@@ -1085,7 +1049,7 @@ html[data-theme='light'] .tv-track-item {
   position: relative;
   overflow: hidden;
 }
-/* 格線背景用偽元素疊，不影響內容透明度（原 .bg-grid 的 opacity 會連內容一起淡化） */
+/* 格線背景用偽元素疊，不影響內容透明度 */
 .commission-form-body::before {
   content: '';
   position: absolute;

@@ -1,7 +1,6 @@
 ---
 // 基礎 Layout：含 SEO meta、主題初始化（移除品牌切換器）
 import '../styles/global.css';
-import SignalBackdrop from '../components/SignalBackdrop.astro';
 import { getImage } from 'astro:assets';
 import faviconSource from '../../public/pic/icon-dark-32x32.png';
 const favicon = await getImage({ src: faviconSource, width: 32, height: 32, format: 'png' });
@@ -29,8 +28,7 @@ const { title, description } = Astro.props;
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#101016" />
   </head>
-  <body class="bg-noise">
-    <SignalBackdrop />
+  <body class="page-grid">
     <slot />
     <script>
       // 主題初始化
